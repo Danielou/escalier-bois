@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escalier, version légère</title>
+<!-- Escalier en bois, version légère. Le calcul est dans moteur/ ; cette page ne fait que lire les champs et afficher. -->
+<style>
+  :root { --bois: #c99a52; --encre: #222; --doux: #666; --ok: #1d7a3a; --ko: #b3261e; --fond: #fbf8f2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; color: var(--encre); background: var(--fond); }
+  header { padding: 12px 16px; background: #3b2f22; color: #f5ead8; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header p { margin: 2px 0 0; font-size: 13px; opacity: .8; }
+  main { display: grid; grid-template-columns: 300px 1fr; gap: 16px; padding: 16px; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+  aside { background: #fff; border: 1px solid #e3d8c6; border-radius: 8px; padding: 12px; align-self: start; }
+  label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 7px 0; font-size: 14px; }
+  label input, label select { width: 120px; font: inherit; padding: 3px 5px; }
+  label select { width: 150px; }
+  .petit { font-size: 12px; color: var(--doux); margin: -2px 0 8px; }
+  [hidden] { display: none !important; }
+  section { background: #fff; border: 1px solid #e3d8c6; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+  h2 { margin: 0 0 8px; font-size: 16px; }
+  #resume { font-size: 16px; }
+  .ok { color: var(--ok); } .ko { color: var(--ko); font-weight: 600; } .info { color: var(--doux); }
+  input.hors { border: 2px solid var(--ko); background: #fdecea; }
+  #controles div { margin: 2px 0; }
+  .vue svg { width: 100%; height: auto; max-height: 70vh; }
+  .tab { overflow-x: auto; } table { border-collapse: collapse; font-size: 13px; } td, th { border: 1px solid #ddd; padding: 3px 6px; text-align: left; }
+  button { font: inherit; padding: 5px 10px; margin: 4px 4px 0 0; border: 1px solid var(--bois); background: #fff7ea; border-radius: 5px; cursor: pointer; }
+  @media print { aside, button { display: none; } main { display: block; } section { break-inside: avoid; border: none; } }
+</style>
+</head>
+<body>
+<header><h1>Escalier en bois, version légère</h1><p>Droit, palier, quart tournant, U. Avec ses contrôles, ses vues, son débit et ses DXF.</p></header>
+<main>
+<aside>
+  <label>Forme <select id="pal">
+    <option value="0">droit</option><option value="1">palier dans l'alignement</option>
+    <option value="2">quart tournant à palier, à gauche</option><option value="3">quart tournant à palier, à droite</option>
+    <option value="6">quart balancé, à gauche</option><option value="7">quart balancé, à droite</option>
+    <option value="4">U à palier, à gauche</option><option value="5">U à palier, à droite</option>
+    <option value="8">U balancé, à gauche</option><option value="9">U balancé, à droite</option></select></label>
+  <label>Hauteur à monter, brute <input id="Hbrut" type="number" min="1000" max="4000" inputmode="numeric"></label>
+  <div class="petit">Du sol brut du bas au sol brut de l'étage ; 15 mm de revêtement s'ajoutent en haut.</div>
+  <label>Reculement disponible (A) <input id="Rtot" type="number" min="1000" max="8000" inputmode="numeric"></label>
+  <div class="petit" id="aideA"></div>
+  <label>Dégagement au pied <input id="dg" type="number" min="0" max="3500" inputmode="numeric"></label>
+  <label data-quart><span id="nomB">2e direction (B)</span> <input id="R2" type="number" min="800" max="6000" inputmode="numeric" placeholder="non contrôlée"></label>
+  <div class="petit" data-quart id="aideB"></div>
+  <label data-u>Largeur de la cage <input id="cage" type="number" min="1600" max="4000" inputmode="numeric" placeholder="vide = libre"></label>
+  <label data-u>Jour entre les volées <input id="ju" type="number" min="0" max="600" inputmode="numeric"></label>
+  <div class="petit" data-u>0 = rampe sur rampe, un seul poteau. Avec une largeur de cage, le jour s'en déduit et ce champ ne sert plus.</div>
+  <label>Giron <select id="imp"><option value="0">calculé (Blondel)</option><option value="1">calé sur la place</option></select></label>
+  <label data-quart data-imp>Cote entre deux murs <select id="rcon"><option value="A">A</option><option value="B">B</option></select></label>
+  <label>Largeur des marches <input id="emm" type="number" min="700" max="1200" inputmode="numeric"></label>
+  <label>Plancher haut, épaisseur <input id="e" type="number" min="100" max="500" inputmode="numeric"></label>
+  <label>Rampe <select id="nr"><option value="0">aucune</option><option value="1">une</option><option value="2">deux</option></select></label>
+  <div class="petit">Tout le reste (bois, assemblages, rampe, plaquette…) prend des valeurs de départ courantes, listées dans moteur/defauts.js.</div>
+</aside>
+<div>
+  <section><div id="resume"></div><div id="controles"></div></section>
+  <section><h2>Vue de dessus</h2><div class="vue" id="dessus"></div><button type="button" id="dxfDessus">DXF de la vue de dessus</button></section>
+  <section><h2>Vue de côté</h2><div class="vue" id="cote"></div><button type="button" id="dxfCote">DXF de la vue de côté</button><button type="button" id="dxfLimon">DXF du limon</button></section>
+  <section><h2>Liste de débit</h2><div id="debit"></div></section>
+</div>
+</main>
+<script src="moteur/defauts.js"></script>
+<script src="moteur/dxf.js"></script>
+<script src="moteur/balancement.js"></script>
+<script src="moteur/escalier-calcul.js"></script>
+<script>
+// champs montrés : tous les autres viennent de DEFAUTS (moteur/defauts.js)
+const CHAMPS = ['pal', 'Hbrut', 'Rtot', 'dg', 'R2', 'imp', 'rcon', 'cage', 'ju', 'emm', 'e', 'nr'];
+const el = id => document.getElementById(id);
+const f = x => Math.round(x).toLocaleString('fr-FR'), f1 = x => (Math.round(x * 10) / 10).toLocaleString('fr-FR');
+CHAMPS.forEach(id => { const v = DEFAUTS[id]; el(id).value = id === 'imp' ? (v ? '1' : '0') : ((id === 'R2' || id === 'cage') && !v ? '' : v); });
+el('dg').value = DEFAUTS.dg || 600;
+
+function lire() {
+  const p = { ...DEFAUTS };
+  const num = (id, def) => { const x = parseFloat(el(id).value); return isFinite(x) ? x : def; };
+  // hauteur vide : aucune valeur supposée, controles() dit « à saisir »
+  p.pal = +el('pal').value; p.Hbrut = num('Hbrut', NaN); p.Rtot = num('Rtot', DEFAUTS.Rtot); p.dg = num('dg', 0);
+  p.R2 = num('R2', 0); p.imp = el('imp').value === '1'; p.rcon = el('rcon').value; p.emm = num('emm', DEFAUTS.emm);
+  p.e = num('e', DEFAUTS.e); p.nr = +el('nr').value; p.cage = Math.max(0, num('cage', 0)); p.ju = Math.max(0, num('ju', 0));
+  return p;
+}
+
+function afficher() {
+  const p = lire(), U = [4, 5, 8, 9].includes(p.pal), quart = U || [2, 3, 6, 7].includes(p.pal);
+  document.querySelectorAll('[data-quart]').forEach(x => { x.hidden = !quart || (x.hasAttribute('data-imp') && !p.imp); });
+  document.querySelectorAll('[data-u]').forEach(x => { x.hidden = !U; });
+  // en U, A et B se prennent depuis le mur du fond, derrière le palier
+  el('aideA').textContent = U ? 'Du pied de l\'escalier au mur du fond (derrière le palier), dégagement compris.'
+    : quart ? 'Du pied de l\'escalier au mur du fond du palier, dégagement compris.' : 'Du pied de l\'escalier au bord de la trémie, dégagement compris.';
+  el('nomB').textContent = U ? 'Retour (B)' : '2e direction (B)';
+  el('aideB').textContent = U ? 'Du mur du fond au bord de la trémie, au-dessus de la 2e volée.' : 'Du mur de la 1re volée au bord de la trémie.';
+  // bornes de la version légère : hors bornes, le champ rougit et rien n'est dessiné
+  const hors = bornesLeger(p);
+  document.querySelectorAll('input').forEach(i => i.classList.toggle('hors', hors.some(h => h.id === i.id)));
+  if (hors.length) {
+    el('resume').innerHTML = hors.map(h => `<div class="ko">${h.t}</div>`).join('') + '<div class="info">Au-delà, ce n\'est plus le cas courant : la version légère ne dessine rien.</div>';
+    el('controles').innerHTML = '';
+    ['dessus', 'cote', 'debit'].forEach(id => el(id).innerHTML = '<span class="info">rien à dessiner</span>'); return;
+  }
+  let c;
+  try { c = calcul(p); } catch (x) { el('resume').innerHTML = `<span class="ko">Calcul impossible : ${x.message}</span>`; return; }
+  const ctl = controles(p, c), nko = ctl.filter(l => l.ok === false).length, refus = ctl.find(l => l.refus);
+  const forme = el('pal').selectedOptions[0].textContent;
+  // controles() refuse : rien à dessiner, et pas l'ancien dessin laissé à l'écran
+  if (refus) {
+    el('resume').innerHTML = `<b>${forme}</b> · <span class="ko">${refus.t}</span>`; el('controles').innerHTML = '';
+    ['dessus', 'cote', 'debit'].forEach(id => el(id).innerHTML = '<span class="info">rien à dessiner</span>'); return;
+  }
+  el('resume').innerHTML = `<b>${forme}</b> : <b>${c.n} hauteurs de ${f1(c.h)}</b>, giron <b>${f1(c.g)}</b>, pente ${f1(c.al * 180 / Math.PI)}°`
+    + (c.m ? `, palier à la marche ${c.m}` : '') + (c.bal ? `, marches ${c.bal.k1} à ${c.bal.k2} balancées` : '')
+    + ` · ${nko ? `<span class="ko">${nko} point${nko > 1 ? 's' : ''} à revoir</span>` : '<span class="ok">tout est conforme</span>'}`;
+  el('controles').innerHTML = ctl.map(l => `<div class="${l.ok === null ? 'info' : l.ok ? 'ok' : 'ko'}">${l.ok === null ? '' : l.ok ? 'OK : ' : 'À revoir : '}${l.t}</div>`).join('');
+  el('dessus').innerHTML = DXF.svg(pieceDessus(p, c), { texteMin: 1 / 130 });
+  el('cote').innerHTML = DXF.svg(pieceElevation(p, c), { texteMin: 1 / 95 });
+  const d = debit(p, c), t = ['<tr><th>pièce</th><th>nb</th><th>long.</th><th>larg.</th><th>ép.</th><th>note</th></tr>'];
+  d.rows.forEach(r => { if (r[1] > 0) t.push(`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2] ? f(r[2]) : 'à fixer'}</td><td>${f(r[3])}</td><td>${f(r[4])}</td><td class="petit">${r[5]}</td></tr>`); });
+  el('debit').innerHTML = `<div class="tab"><table>${t.join('')}</table></div><div>Volume : <b>${d.vol.toLocaleString('fr-FR', { maximumFractionDigits: 3 })} m³</b> net, avant chutes.</div>`;
+}
+
+const exporter = (piece, nom, opt) => { const p = lire();
+  try { const h = bornesLeger(p); if (h.length) throw new Error(h[0].t); const c = calcul(p), refus = controles(p, c).find(l => l.refus); if (refus) throw new Error(refus.t); DXF.telecharger(DXF.ecrire(piece(p, c), opt), `${nom}.dxf`); } catch (x) { el('resume').insertAdjacentHTML('beforeend', `<div class="ko">Aucun DXF écrit : ${x.message}</div>`); } };
+el('dxfDessus').onclick = () => exporter(pieceDessus, 'escalier-dessus');
+el('dxfCote').onclick = () => exporter(pieceElevation, 'escalier-cote', { hTexte: 60 });
+el('dxfLimon').onclick = () => exporter(pieceLimon, 'escalier-limon', { temoin: true });
+CHAMPS.forEach(id => el(id).addEventListener('input', afficher));
+afficher();
+</script>
+</body>
+</html>
