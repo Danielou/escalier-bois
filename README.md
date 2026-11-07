@@ -7,7 +7,7 @@ Elle tourne dans le navigateur, sans serveur et sans connexion.
 
 **En ligne, sans rien installer : https://danielou.github.io/escalier-bois/**
 
-> **Brouillon, rien n'est publié.** Licence : EUPL-1.2.
+> Licence : EUPL-1.2. Gratuit, sans compte, sans publicité.
 
 ## Ce que fait l'outil
 
