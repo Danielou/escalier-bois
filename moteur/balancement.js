@@ -183,7 +183,8 @@
     const t0 = [X[2] - X[1], h], t1 = [X[n] - X[n - 1], h];
     const P = [[X[1] - t0[0], 0], ...nezP, [X[n] + t1[0], (n + 1) * h]];
     const C = catmull(P, 12);
-    const fa = k => cote === 'jour' ? b.nez[k].faceJ : b.nez[k].faceW;
+    const dansTrou = x => trous.some(([a, c]) => x >= a - 1e-6 && x <= c + 1e-6);
+    const fa = k => dansTrou(X[k]) ? { sin: 1, cot: 0 } : cote === 'jour' ? b.nez[k].faceJ : b.nez[k].faceW;
     const logements = [];
     for (let k = 1; k < n; k++) { const x0 = X[k], x1 = X[k + 1] + p.rec / fa(k + 1).sin, z1 = k * h, z0 = z1 - p.et;
       const f0 = x0 - p.emb * fa(k).cot, f1 = x1 - p.emb * fa(k + 1).cot;

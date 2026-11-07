@@ -22,6 +22,10 @@ const verifier = nom => {
   const cl = d.body.cloneNode(true); cl.querySelectorAll('script, style').forEach(e => e.remove());
   const t = cl.textContent;
   for (const m of ['NaN', 'undefined', 'Infinity', 'null']) if (t.includes(m)) problemes.push(`${nom} : « ${m} » affiché`);
+  // 07/11/2026 : un limon de « 14 729 220 mm » passait, faute de NaN. Aucune pièce de débit ne dépasse 20 m.
+  d.querySelectorAll('#debit tr').forEach(tr => [...tr.children].slice(1, 4).forEach(td => {
+    const v = +td.textContent.replace(/\s/g, '').replace(',', '.');
+    if (v > 20000) problemes.push(`${nom} : débit « ${tr.children[0].textContent} » ${td.textContent} mm`); }));
   d.querySelectorAll('svg *').forEach(e => { for (const a of e.getAttributeNames()) if (/NaN|Infinity|undefined/.test(e.getAttribute(a))) { problemes.push(`${nom} : SVG faux`); return; } });
 };
 let n = 0;
