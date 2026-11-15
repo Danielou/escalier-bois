@@ -3,7 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Escalier, version légère</title>
+<title>Calcul d'escalier en bois : droit, quart tournant, balancé, plan et débit</title>
+<meta name="description" content="Calcule et dessine un escalier en bois depuis vos cotes : hauteur, giron, balancement, vues cotées, liste de débit et DXF. Gratuit, fait par un menuisier charpentier.">
+<meta name="author" content="Daniel Requejo">
+<link rel="canonical" href="https://danielou.github.io/escalier-bois/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://danielou.github.io/escalier-bois/">
+<meta property="og:title" content="Calcul d'escalier en bois, gratuit">
+<meta property="og:description" content="Droit, palier, quart tournant, balancé, U. Vues cotées, liste de débit et DXF, dans le navigateur. Fait par un menuisier charpentier.">
+<meta property="og:image" content="https://danielou.github.io/escalier-bois/apercu.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <!-- Escalier en bois, version légère. Le calcul est dans moteur/ ; cette page ne fait que lire les champs et afficher. -->
 <style>
   :root { --bois: #c99a52; --encre: #222; --doux: #666; --ok: #1d7a3a; --ko: #b3261e; --fond: #fbf8f2; }
@@ -29,6 +41,10 @@
   .vue svg { width: 100%; height: auto; max-height: 70vh; }
   .tab { overflow-x: auto; } table { border-collapse: collapse; font-size: 13px; } td, th { border: 1px solid #ddd; padding: 3px 6px; text-align: left; }
   button { font: inherit; padding: 5px 10px; margin: 4px 4px 0 0; border: 1px solid var(--bois); background: #fff7ea; border-radius: 5px; cursor: pointer; }
+  .apropos { max-width: 760px; margin: 0 16px 24px; padding: 4px 0; line-height: 1.55; }
+  .apropos h2 { margin: 18px 0 6px; }
+  .apropos a { color: #7a4f12; }
+  @media print { .apropos { display: none; } }
   @media print { aside, button { display: none; } main { display: block; } section { break-inside: avoid; border: none; } }
 </style>
 </head>
@@ -66,6 +82,18 @@
   <section><h2>Liste de débit</h2><div id="debit"></div></section>
 </div>
 </main>
+<article class="apropos">
+  <h2>À quoi sert cette page</h2>
+  <p>Elle calcule et dessine un escalier en bois à partir de quelques cotes relevées sur place : la hauteur à monter, le reculement disponible, la largeur des marches. Elle donne le nombre de marches, la hauteur de chacune, le giron et la pente, puis les vues cotées de dessus et de côté, la liste de débit et le volume de bois.</p>
+  <p>Dix formes sont prévues : l'escalier droit, le palier dans l'alignement, le quart tournant à palier ou balancé, le U à palier ou balancé, à gauche comme à droite.</p>
+  <h2>Les règles du métier qu'elle vérifie</h2>
+  <p>Le pas se règle par la formule de Blondel : deux hauteurs plus un giron font environ 64 cm, la longueur d'une foulée. La page contrôle aussi la hauteur et le giron, l'emmarchement, l'échappée sous le plafond, le nombre de marches par volée et, dans un tournant, le plus petit collet des marches balancées. Une valeur hors norme s'affiche en rouge.</p>
+  <p>Dans un quart balancé, le giron reste le même sur la ligne de foulée et chaque marche tourne autour de son point de foulée : c'est le balancement que le charpentier fait à l'œil, mis en calcul.</p>
+  <h2>Pour l'atelier</h2>
+  <p>Chaque vue s'exporte en DXF, à ouvrir dans un logiciel de dessin ou à envoyer à une machine à commande numérique. Rien à installer, aucun compte, aucune publicité : tout tourne dans le navigateur, même sans connexion une fois la page ouverte.</p>
+  <h2>Qui l'a faite</h2>
+  <p>Daniel Requejo, menuisier charpentier de métier et sculpteur, dans les Hautes-Alpes. Le code est libre (licence EUPL-1.2) et <a href="https://github.com/Danielou/escalier-bois">publié sur GitHub</a>. Si l'outil vous rend service, vous pouvez soutenir l'auteur sur <a href="https://ko-fi.com/danieldesalpes">Ko-fi</a>.</p>
+</article>
 <script src="moteur/defauts.js"></script>
 <script src="moteur/dxf.js"></script>
 <script src="moteur/balancement.js"></script>
