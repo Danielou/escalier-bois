@@ -14,6 +14,7 @@
     return res;
   }
   const unPoteauAuJour = (Jd, ps, lt, pmx) => Jd + ps - lt <= (pmx > 0 ? pmx : 2 * ps);
+  const SIN_MINI = 0.05;
   function balancer(o) {
     const n = o.n, g = o.g, h = o.h, e = o.e, U = o.forme === 'U';
     const r = e <= 1200 ? e / 2 : 600, yF = e - r, Larc = Math.PI * r / 2;
@@ -135,9 +136,14 @@
       if (l > 1e-9 && v <= L.s[i + 1] + 1e-9) return [(Q[0] - P[0]) / l, (Q[1] - P[1]) / l]; } return [1, 0]; };
     const angleFace = (L, v, A, cote) => { const t = tangente(L, v), nn = cote === 'jour' ? [t[1], -t[0]] : [-t[1], t[0]];
       const d = [nez[k_].F[0] - A[0], nez[k_].F[1] - A[1]], l = Math.hypot(d[0], d[1]) || 1, dt = (d[0] * t[0] + d[1] * t[1]) / l, dn = (d[0] * nn[0] + d[1] * nn[1]) / l;
-      return { cot: dn > 1e-9 ? dt / dn : 0, sin: Math.max(1e-6, dn) }; };
+      return { cot: dn > 1e-9 ? dt / dn : 0, sin: Math.max(1e-6, dn), dn }; };
     let k_ = 1;
     for (k_ = 1; k_ <= n; k_++) { nez[k_].faceJ = angleFace(LJ, u[k_], nez[k_].J, 'jour'); nez[k_].faceW = angleFace(LW, w[k_], nez[k_].W, 'ext'); }
+    const dansTrouB = (T, v) => T.some(([a, c]) => v >= a - 1e-6 && v <= c + 1e-6);
+    for (let k = 1; k <= n; k++) [['faceJ', trousJ, u[k], 'côté jour'], ['faceW', trousW, w[k], 'côté extérieur']].forEach(([cle, T, v, nom]) => {
+      const fc = nez[k][cle]; fc.rasant = !dansTrouB(T, v) && !(fc.dn >= SIN_MINI);
+      if (fc.rasant) alertes.push(`nez ${k} : arrive le long de la face ${nom}, ou par derrière ; la marche ne peut pas s'y loger : revoir la marche d'angle, le poteau à l'angle ou le nombre de marches balancées`); });
+    if (U && !o.pj && Jd <= lt + 1e-6) alertes.push(`U sans poteau à l'angle côté jour, en rampe sur rampe : l'assemblage des deux limons du jour n'est pas calculé ; mettre le poteau à l'angle ou prendre un jour`);
     const marches = [];
     for (let k = 1; k < n; k++) marches.push({ k, collet: u[k + 1] - u[k], mur: w[k + 1] - w[k], balancee: k >= k1 && k <= k2 });
     const cmin = o.cmin || 70;
@@ -184,7 +190,7 @@
     const P = [[X[1] - t0[0], 0], ...nezP, [X[n] + t1[0], (n + 1) * h]];
     const C = catmull(P, 12);
     const dansTrou = x => trous.some(([a, c]) => x >= a - 1e-6 && x <= c + 1e-6);
-    const fa = k => dansTrou(X[k]) ? { sin: 1, cot: 0 } : cote === 'jour' ? b.nez[k].faceJ : b.nez[k].faceW;
+    const fa = k => { const fc = cote === 'jour' ? b.nez[k].faceJ : b.nez[k].faceW; return dansTrou(X[k]) || fc.rasant ? { sin: 1, cot: 0 } : fc; };
     const logements = [];
     for (let k = 1; k < n; k++) { const x0 = X[k], x1 = X[k + 1] + p.rec / fa(k + 1).sin, z1 = k * h, z0 = z1 - p.et;
       const f0 = x0 - p.emb * fa(k).cot, f1 = x1 - p.emb * fa(k + 1).cot;
@@ -205,6 +211,18 @@
       return { largeur: Math.max(...d) - Math.min(...d), longueur: Math.max(...s) - Math.min(...s) };
     });
     return { cote, X, C, haut, bas, T, B, largeurBande: T - B, logements, trous, morceaux, nezP };
+  }
+  function ecartRampeSurRampe(b, p) {
+    if (!b.U || !b.pj || b.trousJ.length !== 1 || b.Jd > b.lt + 1e-6) return null;
+    const D = developpe(b, 'jour', p), [t0, t1] = b.trousJ[0], xa = b.LJ.pts[1][0];
+    const bas = D.haut.filter(q => q[0] <= t0).map(q => [q[0], q[1]]).sort((a, c) => a[0] - c[0]);
+    const haut = D.bas.filter(q => q[0] >= t1).map(q => [xa - (q[0] - t1), q[1]]).sort((a, c) => a[0] - c[0]);
+    const z = (L, x) => { for (let i = 0; i < L.length - 1; i++) if (x >= L[i][0] && x <= L[i + 1][0]) { const t = (x - L[i][0]) / (L[i + 1][0] - L[i][0]); return L[i][1] + t * (L[i + 1][1] - L[i][1]); } return null; };
+    if (bas.length < 2 || haut.length < 2) return null;
+    const x0 = Math.max(bas[0][0], haut[0][0]), x1 = Math.min(bas[bas.length - 1][0], haut[haut.length - 1][0]);
+    let mini = Infinity;
+    for (let x = x0; x <= x1; x += 5) { const a = z(bas, x), c = z(haut, x); if (a != null && c != null) mini = Math.min(mini, c - a); }
+    return isFinite(mini) ? mini : null;
   }
   function piecePlan(b, p) {
     const ent = [], sy = p.sens === 'droite' ? -1 : 1, tr = q => [q[0], sy * q[1]];
@@ -283,7 +301,7 @@
     });
     return { nb: bal.length, voisine: voisine && voisine.k, decentre, fond, angle, variantes };
   }
-  const BAL = { alertesSansCollet, balancer, essaiImpair, developpe, piecePlan, pieceDeveloppe, jourDeCage, unPoteauAuJour };
+  const BAL = { alertesSansCollet, balancer, essaiImpair, developpe, piecePlan, pieceDeveloppe, ecartRampeSurRampe, jourDeCage, unPoteauAuJour };
   racine.BAL = BAL;
   if (typeof module !== 'undefined' && module.exports) module.exports = BAL;
 })(typeof window !== 'undefined' ? window : globalThis);

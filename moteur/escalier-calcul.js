@@ -466,7 +466,7 @@ function debit(p, c) {
     : c.limons
     ? c.limons.map(Lm => [Lm.nom, 2, Math.ceil((Lm.longueur + 2 * p.sur + Lm.tenons.length * p.tl) / 10) * 10, Math.ceil(c.largeur / 5) * 5, p.lt, `jumeaux ; ${Lm.tenons.length} tenon${Lm.tenons.length > 1 ? 's' : ''} de ${p.tl} compris ; même planche que les autres limons`])
     : c.crem ? [['Limon', 2 - c.crem.nCr, L, Math.ceil(c.largeur / 5) * 5, p.lt, (c.crem.nMur ? 'côté vide' : 'contre le mur') + (c.tenon ? `, tenons de pied et de tête de ${p.tl} compris` : '')],
-        ['Crémaillère (contre le mur)', c.crem.nMur, Math.ceil((c.crem.longueur + 2 * p.sur) / 10) * 10, Math.ceil(lgCr / 5) * 5, c.crem.ep, `redans sous chaque marche, ${Math.round(c.crem.bp)} de bois portant ; ${c.crem.porteuse ? 'porteuse' : 'fixée au mur'} ; sans poteau ni tenon : pied coupé au sol, tête d'aplomb au bord du plancher [CR-05]${rapN}`],
+        ['Crémaillère (contre le mur)', c.crem.nMur, Math.ceil((c.crem.longueur + 2 * p.sur) / 10) * 10, Math.ceil(lgCr / 5) * 5, c.crem.ep, `redans sous chaque marche, ${Math.round(c.crem.bp)} de bois portant ; ${c.crem.porteuse ? 'porteuse' : 'fixée au mur'} ; sans poteau ni tenon : pied coupé au sol, tête d'aplomb au bord du plancher${rapN}`],
         ['Crémaillère (côté vide, à l\'anglaise)', c.crem.nVide, Math.ceil(((c.crem.longueurV || c.crem.longueur) + 2 * p.sur) / 10) * 10, Math.ceil(lgCr / 5) * 5, c.crem.epV, `redans sous chaque marche, ${Math.round(c.crem.bp)} de bois portant${c.crem.onglet ? ' ; redans d\'aplomb coupés d\'onglet' : ''} ; balustres posés sur les marches${c.crem.tenon ? ` ; tenons de pied et de tête de ${p.tl} compris` : ''}${rapN}`]].filter(r => r[1] > 0)
     : [['Limon', 2, L, Math.ceil(c.largeur / 5) * 5, p.lt, 'jumeaux, tracés ensemble' + (c.tenon ? `, tenons de pied et de tête de ${p.tl} compris` : '')]];
   if (c.sabot) rows.push(['Sabot de pied', 2, Math.ceil((c.sabot.L + 2 * p.sur) / 10) * 10, Math.ceil((c.sabot.haut + p.sur) / 5) * 5, p.lt,
@@ -475,7 +475,7 @@ function debit(p, c) {
   if (p.lux) {
     const lgL = p.emm + 2 * p.lt + 2 * p.dl;
     rows.push(['Marche de départ (luxe)', 1, lgL, Math.ceil(c.g + c.rec + c.av), p.et, `hors limons : avancée ${p.av}, débord ${p.dl} de chaque côté`]);
-    rows.push(['Contremarche de départ', 1, lgL, Math.round(c.h - p.et), p.ct > 0 ? p.ct : p.et, `porte la marche de luxe${p.ct > 0 ? '' : ', épaisseur à confirmer'}`]);
+    rows.push(['Contremarche de départ', 1, lgL, Math.round(c.h - p.et), p.ct > 0 ? p.ct : p.et, `porte la marche de luxe${p.ct > 0 ? '' : ', épaisseur des marches par défaut'}`]);
     rows.push(['Marche', c.n - 2 - nP, lgM, Math.ceil(c.g + c.rec), p.et, `giron ${Math.round(c.g)} + recouvrement ${c.rec}` + (c.contremarches.length ? ` ; dessous : rainure ${p.ct} × ${p.cmp} à ${p.cmr} du nez ; arrière : feuillure ${p.ct} × ${p.cmf}` : '')]);
   } else {
     const court = !c.qt && c.rec > p.nez ? 1 : 0, cm = c.contremarches.length ? ` ; dessous : rainure ${p.ct} × ${p.cmp} à ${p.cmr} du nez ; arrière : feuillure ${p.ct} × ${p.cmf}` : '';
@@ -1012,19 +1012,27 @@ function controles(p, c) {
     } else placeU(b.xW + p.lt + c.av, b.xW + p.lt - b.nez[c.n].F[0] + p.nez);
     BAL.alertesSansCollet(b).forEach(a => L(false, a));
     L(b.mini.collet >= c.balP.cmin, `plus petit collet ${f(b.mini.collet)} mm (marche ${b.mini.k}), ${f(c.balP.cmin)} au moins`);
+    const rsr = BAL.ecartRampeSurRampe(b, c.balP);
+    if (rsr != null && rsr < 0) L(false, `rampe sur rampe : les limons du jour se chevauchent de ${f(-rsr)} mm ; balancer autrement, réduire le bois restant, ou prendre un jour`);
     const ei = BAL.essaiImpair(b);
     if (ei) {
       const pourquoi = [ei.voisine ? `la marche ${ei.voisine} bouge de moins de 5 mm` : '',
         ei.decentre ? `le V n'est pas centré sur la marche d'angle ${ei.angle.join(' et ')} (plus petit collet : marche ${ei.fond.join(' et ')})` : ''].filter(Boolean).join(', ');
       const vars = ei.variantes.map(v => v.horsVolee ? `à ${v.nb} : la volée est trop courte`
         : `à ${v.nb} (nez ${v.k1} à ${v.k2}), collets ${v.collets.map(f).join(', ')}${v.mini < c.balP.cmin ? ', trop étroit' : ''}`).join(' ; ');
-      L(false, `${ei.nb} marches balancées : ${pourquoi}. Essayer 7 ou 9 marches balancées, la marche d'angle au milieu [BA-16] : ${vars}`);
+      L(false, `${ei.nb} marches balancées : ${pourquoi}. Essayer 7 ou 9 marches balancées, la marche d'angle au milieu : ${vars}`);
     }
   } else if (c.qt && !c.qt.U) {
     const q = c.qt, yB = q.yk(c.n) + p.nez;
     L(q.runX <= c.R + 0.5, `A, 1re direction : ${f(q.runX)} mm occupés, ${f(c.R)} disponibles`);
     if (p.R2 > 0) L(yB <= p.R2 + 0.5, `B, 2e direction : ${f(yB)} mm occupés au bord de la trémie, ${f(p.R2)} disponibles`); else I(`B, 2e direction : ${f(yB)} mm au bord de la trémie`);
-  } else if (c.qt) placeU(c.qt.xA, c.qt.xB);
+  } else if (c.qt) {
+    placeU(c.qt.xA, c.qt.xB);
+    const K = c.cageU;
+    if (K && K.trop) L(false, `cage trop étroite : il manque ${f(-K.reste)} mm, même en rampe sur rampe (largeur des marches de ${f(K.emmRsr)} au plus)`);
+    else if (K && K.reste > 0.5) L(false, `rampe sur rampe ne remplit pas la cage : il reste ${f(K.reste)} mm ; élargir les marches de ${f(K.reste / 2)} chacune (${f(K.emmRsr)})`);
+    if (c.qt.limonCourt) L(false, `petit limon de ${f(c.qt.limonCourt)} mm entre les deux poteaux du jour : très court, revoir le jour`);
+  }
   else {
     const rB = c.run + p.nez;
     L(rB <= c.R + 0.5, `reculement : ${f(rB)} mm occupés jusqu'au bord de la trémie, ${f(c.R)} disponibles`);
